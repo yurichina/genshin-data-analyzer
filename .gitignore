@@ -1,0 +1,10 @@
+bin/
+obj/
+dist/
+*.user
+*.suo
+.vs/
+data/
+cache/
+settings.json
+src/Wish.Setup/payload.zip

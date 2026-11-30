@@ -1,0 +1,10 @@
+﻿using Wish.Core;
+var d = GameData.Load();
+var ay = d.Item(10000002);
+Console.WriteLine($"ayaka: {ay?.NameZh} rarity={ay?.Rarity}");
+var t = new DateTimeOffset(2024,9,1,0,0,0,TimeSpan.FromHours(8)).ToUnixTimeMilliseconds() + 90000;
+Console.WriteLine("time=" + t);
+var bs = d.Banners.Where(b => b.Contains(t)).ToList();
+foreach (var b in bs) Console.WriteLine($"{b.Version} {b.Phase} {b.Type} {b.Name} up5={string.Join(',', b.Up5)}");
+var r = new WishRecord { Id = "1", GachaType = 301, ItemId = 10000002, Rank = 5, Time = t };
+Console.WriteLine("bannerOf=" + (d.BannerOf(r)?.Name ?? "null"));
