@@ -6,8 +6,11 @@
 目录结构沿用旧版「原神抽卡数据导出」：一个 exe + `data` 数据文件夹 + `cache` 缓存文件夹，双击即用。
 默认以管理员身份启动，窗口按屏幕工作区自适应。
 
+![祈愿记录](docs/records.png)
 
+![圣遗物评分](docs/artifacts.png)
 
+![角色](docs/characters.png)
 
 ## 交付物
 
@@ -62,6 +65,20 @@ dist\原神数据分析\
 - authkey 约 7 天过期；过期时在游戏里重新打开一次「祈愿 → 历史记录」再读取。
 - 接口限流（-110/101）会自动退避重试；请求不走系统代理。
 
+
+## English
+
+**Genshin Data Analyzer** — a portable WPF app for Genshin Impact wish history and account data.
+
+- **Wishes**: import/export UIGF v4 / v2 / v3 and legacy `gacha-list` JSON; incremental fetch from the official wish-history API (only pulls new records).
+- **Characters / weapons / artifacts**: import GOOD / Leyline files; artifacts can also be entered manually.
+- **Artifact scoring**: crit value + effective rolls + a 0–100 score, with per-character weight presets.
+- **Quality of life**: minimize to tray, close prompt with "remember my choice", window fits above the taskbar.
+
+Download the installer or the portable zip from [Releases](https://github.com/yurichina/genshin-data-analyzer/releases).
+Author: 半糖西西 · QQ group: 551291779.
+
+Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Use at your own risk.
 ## 安装版
 
 双击 `原神数据分析-安装程序-v0.1.0.exe`：
