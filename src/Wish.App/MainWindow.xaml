@@ -120,16 +120,13 @@
                 <Border Grid.Column="0" Background="#101827" BorderBrush="#1E2A44" BorderThickness="0,0,1,0">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,16,0,16">
-                            <TextBlock Text="账号" Style="{StaticResource Caption}" Margin="22,0,0,6" />
+                            <TextBlock Text="原神账号" Style="{StaticResource Caption}" Margin="22,0,0,6" />
                             <ComboBox Style="{StaticResource Combo}" Margin="16,0,16,8"
-                                      ItemsSource="{Binding Accounts}"
-                                      SelectedValuePath="Uid" SelectedValue="{Binding SelectedUid, Mode=TwoWay}">
+                                      ItemsSource="{Binding GenshinAccounts}"
+                                      SelectedItem="{Binding SelectedGenshinAccount, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Uid}" FontFamily="{StaticResource NumFont}" FontSize="12" />
-                                        <TextBlock Text="{Binding Count, StringFormat='  ·  {0} 条'}" FontSize="11" Foreground="{StaticResource Muted}" />
-                                    </StackPanel>
+                                    <TextBlock Text="{Binding DisplayShort}" FontSize="12.5" Foreground="White" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
@@ -140,25 +137,46 @@
                             <ComboBox Style="{StaticResource Combo}" Margin="16,0,16,10"
                                       ItemsSource="{Binding ExportFormats}" SelectedIndex="{Binding ExportFormatIndex, Mode=TwoWay}" />
                             <Button Style="{StaticResource Btn}" Margin="16,0,16,14" HorizontalAlignment="Stretch"
-                                    Content="⟳  从游戏读取最新记录" Command="{Binding Commands.RefreshFromGame}" />
+                                    Content="⟳  从游戏读取最新记录" Click="AutoRead_Click" />
 
                             <Border Height="1" Background="#1E2A44" Margin="16,4,16,12" />
 
                             <TextBlock Text="页面" Style="{StaticResource Caption}" Margin="22,0,0,6" />
                             <RadioButton Style="{StaticResource NavItem}" Tag="☰" Content="祈愿记录" GroupName="nav"
-                                         IsChecked="{Binding IsRecords, Mode=OneWay}" CommandParameter="records" Click="Nav_Click" />
+                                         IsChecked="{Binding IsRecords, Mode=TwoWay}" CommandParameter="records" Click="Nav_Click" />
                             <RadioButton Style="{StaticResource NavItem}" Tag="◈" Content="数据分析" GroupName="nav"
-                                         IsChecked="{Binding IsAnalysis, Mode=OneWay}" CommandParameter="analysis" Click="Nav_Click" />
+                                         IsChecked="{Binding IsAnalysis, Mode=TwoWay}" CommandParameter="analysis" Click="Nav_Click" />
                             <RadioButton Style="{StaticResource NavItem}" Tag="❖" Content="卡池历史" GroupName="nav"
-                                         IsChecked="{Binding IsBanners, Mode=OneWay}" CommandParameter="banners" Click="Nav_Click" />
+                                         IsChecked="{Binding IsBanners, Mode=TwoWay}" CommandParameter="banners" Click="Nav_Click" />
                             <RadioButton Style="{StaticResource NavItem}" Tag="◈" Content="角色" GroupName="nav"
-                                         IsChecked="{Binding IsCharactersPage, Mode=OneWay}" CommandParameter="characters" Click="Nav_Click" />
+                                         IsChecked="{Binding IsCharactersPage, Mode=TwoWay}" CommandParameter="characters" Click="Nav_Click" />
                             <RadioButton Style="{StaticResource NavItem}" Tag="⚔" Content="武器" GroupName="nav"
-                                         IsChecked="{Binding IsWeaponsPage, Mode=OneWay}" CommandParameter="weapons" Click="Nav_Click" />
+                                         IsChecked="{Binding IsWeaponsPage, Mode=TwoWay}" CommandParameter="weapons" Click="Nav_Click" />
                             <RadioButton Style="{StaticResource NavItem}" Tag="◉" Content="圣遗物评分" GroupName="nav"
-                                         IsChecked="{Binding IsArtifacts, Mode=OneWay}" CommandParameter="artifacts" Click="Nav_Click" />
+                                         IsChecked="{Binding IsArtifacts, Mode=TwoWay}" CommandParameter="artifacts" Click="Nav_Click" />
                             <RadioButton Style="{StaticResource NavItem}" Tag="?" Content="使用说明" GroupName="nav"
-                                         IsChecked="{Binding IsGuide, Mode=OneWay}" CommandParameter="guide" Click="Nav_Click" />
+                                         IsChecked="{Binding IsGuide, Mode=TwoWay}" CommandParameter="guide" Click="Nav_Click" />
+
+                            <Border Height="1" Background="#1E2A44" Margin="16,14,16,10" />
+                            <TextBlock Text="崩铁账号" Style="{StaticResource Caption}" Margin="22,0,0,6" />
+                            <ComboBox Style="{StaticResource Combo}" Margin="16,0,16,8"
+                                      ItemsSource="{Binding HsrAccounts}"
+                                      SelectedItem="{Binding SelectedHsrAccount, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayShort}" FontSize="12.5" Foreground="White" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <StackPanel Orientation="Horizontal" Margin="16,0,16,8">
+                                <Button Style="{StaticResource BtnPrimary}" Content="导入 JSON" Click="HsrImport_Click" />
+                                <Button Style="{StaticResource Btn}" Content="导出" Click="HsrExport_Click"
+                                        IsEnabled="{Binding HasHsrAccount}" />
+                            </StackPanel>
+                            <TextBlock Text="崩坏：星穹铁道" Foreground="#6D7C96" FontSize="11.5" Margin="12,6,0,4" />
+                            <RadioButton Style="{StaticResource NavItem}" Tag="≡" Content="卡池记录" GroupName="nav" CommandParameter="hsr-records" Click="Nav_Click" />
+                            <RadioButton Style="{StaticResource NavItem}" Tag="◈" Content="卡池分析" GroupName="nav" CommandParameter="hsr-analysis" Click="Nav_Click" />
+                            <RadioButton Style="{StaticResource NavItem}" Tag="◉" Content="历史卡池" GroupName="nav" CommandParameter="hsr-history" Click="Nav_Click" />
 
                             <Border Height="1" Background="#1E2A44" Margin="16,14,16,12" />
                             <TextBlock Text="数据" Style="{StaticResource Caption}" Margin="22,0,0,6" />
@@ -665,6 +683,10 @@
                                 </Grid>
                             </Border>
                         </Grid>
+
+
+                        <local:HsrWindow x:Name="HsrHost" Grid.Row="1" Margin="0"
+                                          Visibility="{Binding IsHsr, Converter={StaticResource Vis}}" />
 
                         <!-- ===== 使用说明 ===== -->
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"

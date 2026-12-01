@@ -21,6 +21,9 @@ public sealed class WishRecord
     public required long Time { get; init; }
     public string Name { get; set; } = "";
 
+    /// <summary>星铁卡池 id（原神记录为空）。</summary>
+    public string GachaId { get; set; } = "";
+
     public PoolKey Pool => Pools.OfType(GachaType) ?? PoolKey.Standard;
 
     /// <summary>按 id 的十进制数值比较（长度优先，再字典序）。</summary>

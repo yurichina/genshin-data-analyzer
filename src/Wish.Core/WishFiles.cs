@@ -16,7 +16,7 @@ namespace Wish.Core;
 public static class WishFiles
 {
     public const string AppName = "原神数据分析";
-    public const string AppVersion = "0.1.0";
+    public const string AppVersion = "0.2.0";
     public const int ChinaTzMinutes = 480;
 
     /// <summary>一个账号的记录集合（一个文件只写一个 uid）。</summary>

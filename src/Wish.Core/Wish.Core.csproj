@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="game.json" LogicalName="Wish.Core.game.json" />
+    <EmbeddedResource Include="hsr-banners.json" LogicalName="Wish.Core.hsr-banners.json" />
   </ItemGroup>
 
 </Project>

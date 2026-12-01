@@ -91,6 +91,67 @@ switch (mode)
         return 0;
     }
 
+    case "hsr-fetch":
+    {
+        var candidates = HsrWishCache.FindCandidates();
+        if (candidates.Count == 0) { Console.WriteLine("no cache"); return 3; }
+        Console.WriteLine($"candidates={candidates.Count} file={candidates[0].FilePath} at={candidates[0].Modified}");
+        using var client = new HsrGachaClient(candidates[0].Url);
+        var got = await client.ReadAsync("11", null, CancellationToken.None);
+        Console.WriteLine($"pool11={got.Count} first={got.FirstOrDefault()?.Name} last={got.LastOrDefault()?.Name}");
+        return 0;
+    }
+
+    case "hsr-data":
+    {
+        // 解析星铁账号导出（GOOD / HSR-Scanner）并输出统计。
+        if (args.Length < 2) return Fail("用法：wishcli hsr-data <文件.json>");
+        var text = File.ReadAllText(args[1]);
+        var parsed = HsrAccountParser.Parse(text);
+        var hsrGame = HsrGameData.Load();
+        foreach (var c in parsed.Characters) { c.Name = hsrGame.CharacterName(c.Key); }
+        foreach (var lc in parsed.LightCones) { lc.Name = hsrGame.LightConeName(lc.Key); }
+        foreach (var relic in parsed.Relics) { relic.SetName = hsrGame.RelicSetName(relic.SetKey); }
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            ok = true,
+            uid = parsed.Uid,
+            characters = parsed.Characters.Count,
+            lightCones = parsed.LightCones.Count,
+            relics = parsed.Relics.Count,
+            firstCharacter = parsed.Characters.FirstOrDefault()?.Name,
+            firstLightCone = parsed.LightCones.FirstOrDefault()?.Name,
+            firstRelic = parsed.Relics.FirstOrDefault() is { } r ? $"{r.SetName} {r.SlotName} {r.MainStatKey}" : null,
+        }, new JsonSerializerOptions { WriteIndented = true }));
+        return 0;
+    }
+    case "hsr":
+    {
+        // 解析星穹铁道导出的跃迁 JSON 并输出每池统计。
+        if (args.Length < 2) return Fail("用法：wishcli hsr <gacha-list.json>");
+        var account = HsrFiles.Parse(File.ReadAllText(args[1]));
+        var stats = HsrAnalysis.Analyze(account.Records);
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            ok = true,
+            uid = account.Uid,
+            region = account.Region,
+            records = account.Records.Count,
+            pools = stats.Select(p => new
+            {
+                p.Type,
+                p.Name,
+                p.Total,
+                five = p.FiveCount,
+                four = p.FourCount,
+                p.Pity,
+                p.HardPity,
+                average = Math.Round(p.Average, 1),
+                fiveStars = p.FiveStars.Select(r => new { r.Name, time = WishAnalyzer.FormatTime(r.Time), pity = 0 }),
+            }),
+        }, new JsonSerializerOptions { WriteIndented = true }));
+        return 0;
+    }
     case "refresh":
     {
         // 从本机缓存取候选 authkey，逐个尝试，直到有一条能用。

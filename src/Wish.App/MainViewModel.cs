@@ -162,10 +162,13 @@ public sealed class BannerGroupVm
     public bool HasFives { get; }
 }
 
-/// <summary>账号下拉项。</summary>
-public sealed record AccountVm(string Uid, int Count)
+/// <summary>账号下拉项：原神 / 崩铁共用。</summary>
+public sealed record AccountVm(string Game, string Uid, int Count)
 {
-    public string Display => $"{Uid}  ·  {Count} 条";
+    public string GameName => Game == "hsr" ? "崩铁" : "原神";
+    public string Key => $"{Game}:{Uid}";
+    public string Display => $"{GameName} {Uid} · {Count} 条";
+    public string DisplayShort => $"{Uid} · {Count} 条";
 }
 
 public enum Page
@@ -176,6 +179,9 @@ public enum Page
     Guide,
     Characters,
     Weapons,
+    HsrRecords,
+    HsrAnalysis,
+    HsrHistory,
     Artifacts,
 }
 
@@ -185,6 +191,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private readonly WishStore _store;
     private readonly Settings _settings;
     private string? _selectedUid;
+    private AccountVm? _selectedGenshinAccount;
+    private AccountVm? _selectedHsrAccount;
     private AccountData? _account;
     private WishAnalysis? _analysis;
     private PoolKey _pool = PoolKey.Character;
@@ -208,6 +216,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         PoolOptions = Pools.All.Select(p => p.Zh()).ToList();
         ExportFormats = new[] { "UIGF v4.0（推荐）", "UIGF v2.0（老工具兼容）", "简洁 JSON", "旧版 gacha-list JSON" };
         RefreshAccounts();
+        if (_settings.LastAccount.StartsWith("hsr:", StringComparison.Ordinal)) Page = Page.HsrRecords;
         InitArtifacts();
         Status = AppPaths.IsPortable
             ? $"数据目录：{AppPaths.DataDir}（便携）"
@@ -222,22 +231,55 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     public IReadOnlyList<string> ExportFormats { get; }
     public IReadOnlyList<string> PoolOptions { get; }
 
-    public ObservableCollection<AccountVm> Accounts { get; } = new();
+    /// <summary>原神账号（下拉框在「页面」上方）。</summary>
+    public ObservableCollection<AccountVm> GenshinAccounts { get; } = new();
+
+    /// <summary>星铁账号（下拉框在「崩坏：星穹铁道」上方）。</summary>
+    public ObservableCollection<AccountVm> HsrAccounts { get; } = new();
+
+    public bool HasHsrAccount => HsrAccounts.Count > 0;
+
     public ListCollectionView Rows { get; private set; }
 
-    public string? SelectedUid
+    /// <summary>原神账号下拉框选中项。</summary>
+    public AccountVm? SelectedGenshinAccount
     {
-        get => _selectedUid;
+        get => _selectedGenshinAccount;
         set
         {
-            if (value == _selectedUid) return;
-            _selectedUid = value;
-            _settings.LastUid = value ?? "";
+            if (ReferenceEquals(value, _selectedGenshinAccount)) return;
+            _selectedGenshinAccount = value;
+            OnPropertyChanged();
+            if (value is null) return;
+            _selectedUid = value.Uid;
+            _settings.LastUid = value.Uid;
+            _settings.LastAccount = value.Key;
             _settings.Save();
             LoadAccount();
-            OnPropertyChanged();
+            if (IsHsr) Page = Page.Records;
         }
     }
+
+    /// <summary>星铁账号下拉框选中项；选中后切到星铁卡池记录页。</summary>
+    public AccountVm? SelectedHsrAccount
+    {
+        get => _selectedHsrAccount;
+        set
+        {
+            if (ReferenceEquals(value, _selectedHsrAccount)) return;
+            _selectedHsrAccount = value;
+            OnPropertyChanged();
+            if (value is null) return;
+            _settings.LastHsrUid = value.Uid;
+            _settings.LastAccount = value.Key;
+            _settings.Save();
+            Page = Page.HsrRecords;
+            HsrAccountSelected?.Invoke(value.Uid);
+        }
+    }
+
+    /// <summary>选中崩铁账号时通知主窗口刷新星铁页面。</summary>
+    public event Action<string>? HsrAccountSelected;
 
     public bool HasAccount => _account is not null;
     public bool IsEmpty => _account is null || _account.Count == 0;
@@ -265,6 +307,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(IsCharactersPage));
             OnPropertyChanged(nameof(IsWeaponsPage));
             OnPropertyChanged(nameof(ShowWishHeader));
+            OnPropertyChanged(nameof(IsHsr));
+            OnPropertyChanged(nameof(HsrTab));
             OnPropertyChanged(nameof(Page));
         }
     }
@@ -340,6 +384,12 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         }
     }
     public bool ShowWishHeader => _page is Page.Records or Page.Analysis or Page.Banners;
+
+    public bool IsHsr => _page is Page.HsrRecords or Page.HsrAnalysis or Page.HsrHistory;
+
+    public int HsrTab => _page switch { Page.HsrAnalysis => 1, Page.HsrHistory => 2, _ => 0 };
+
+
 
     public bool ShowAccountHeader => _page is Page.Characters or Page.Weapons or Page.Artifacts;
 
@@ -430,35 +480,90 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             "analysis" => Wish.App.Page.Analysis,
             "banners" => Wish.App.Page.Banners,
             "guide" => Wish.App.Page.Guide,
-        "artifacts" => Wish.App.Page.Artifacts,
-        "characters" => Wish.App.Page.Characters,
-        "weapons" => Wish.App.Page.Weapons,
+            "artifacts" => Wish.App.Page.Artifacts,
+            "characters" => Wish.App.Page.Characters,
+            "weapons" => Wish.App.Page.Weapons,
+            "hsr-records" => Wish.App.Page.HsrRecords,
+            "hsr-analysis" => Wish.App.Page.HsrAnalysis,
+            "hsr-history" => Wish.App.Page.HsrHistory,
             _ => Wish.App.Page.Records,
         };
     }
+
+    /// <summary>重建两个账号下拉框：原神各 UID + 星铁账号（data\hsr\warp.json）。</summary>
     public void RefreshAccounts()
     {
-        var uids = _store.ListUids();
-        Accounts.Clear();
-        foreach (var uid in uids)
+        var previousGenshin = _selectedGenshinAccount?.Uid;
+        var previousHsr = _selectedHsrAccount?.Uid;
+
+        GenshinAccounts.Clear();
+        foreach (var uid in _store.ListUids())
         {
             var account = _store.Load(uid);
-            if (account is not null) Accounts.Add(new AccountVm(uid, account.Count));
+            if (account is not null) GenshinAccounts.Add(new AccountVm("gi", uid, account.Count));
         }
-        var pick = (!string.IsNullOrEmpty(_settings.LastUid) ? _settings.LastUid : null)
-                   ?? uids.FirstOrDefault();
-        if (pick is not null && Accounts.Any(a => a.Uid == pick))
+
+        HsrAccounts.Clear();
+        var hsr = HsrFiles.TryLoad();
+        if (hsr is not null && hsr.Records.Count > 0)
         {
-            _selectedUid = pick;
-            OnPropertyChanged(nameof(SelectedUid));
-            LoadAccount();
+            var uid = string.IsNullOrEmpty(hsr.Uid) ? "未知" : hsr.Uid;
+            HsrAccounts.Add(new AccountVm("hsr", uid, hsr.Records.Count));
         }
-        else
+
+        var genshin = GenshinAccounts.FirstOrDefault(a => a.Uid == previousGenshin)
+                      ?? GenshinAccounts.FirstOrDefault(a => a.Uid == _settings.LastUid)
+                      ?? GenshinAccounts.FirstOrDefault();
+        var star = HsrAccounts.FirstOrDefault(a => a.Uid == previousHsr)
+                   ?? HsrAccounts.FirstOrDefault(a => a.Uid == _settings.LastHsrUid)
+                   ?? HsrAccounts.FirstOrDefault();
+
+        _selectedGenshinAccount = genshin;
+        _selectedHsrAccount = star;
+        _selectedUid = genshin?.Uid;
+        OnPropertyChanged(nameof(SelectedGenshinAccount));
+        OnPropertyChanged(nameof(SelectedHsrAccount));
+        OnPropertyChanged(nameof(HasHsrAccount));
+
+        if (genshin is null)
         {
             _account = null;
             _analysis = null;
             RefreshAll();
+            return;
         }
+        LoadAccount();
+    }
+
+    /// <summary>不发通知，直接把下拉框选到崩铁账号（导航栏点进来时用）。</summary>
+    public void SelectHsrAccount()
+    {
+        var account = HsrAccounts.FirstOrDefault();
+        if (account is null) return;
+        _selectedHsrAccount = account;
+        _settings.LastHsrUid = account.Uid;
+        _settings.LastAccount = account.Key;
+        _settings.Save();
+        OnPropertyChanged(nameof(SelectedHsrAccount));
+    }
+
+    /// <summary>星铁数据刷新后同步下拉框里的条数，不改变当前页面。</summary>
+    public void RefreshHsrAccountCount()
+    {
+        var hsr = HsrFiles.TryLoad();
+        HsrAccounts.Clear();
+        if (hsr is not null && hsr.Records.Count > 0)
+        {
+            var uid = string.IsNullOrEmpty(hsr.Uid) ? "未知" : hsr.Uid;
+            _selectedHsrAccount = new AccountVm("hsr", uid, hsr.Records.Count);
+            HsrAccounts.Add(_selectedHsrAccount);
+        }
+        else
+        {
+            _selectedHsrAccount = null;
+        }
+        OnPropertyChanged(nameof(SelectedHsrAccount));
+        OnPropertyChanged(nameof(HasHsrAccount));
     }
 
     private void LoadAccount()

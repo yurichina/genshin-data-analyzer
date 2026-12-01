@@ -13,6 +13,12 @@ public sealed class Settings
 {
     public string DataDir { get; set; } = AppPaths.DataDir;
     public string LastUid { get; set; } = "";
+
+    /// <summary>上次选中的账号：gi:UID / hsr:UID。</summary>
+    public string LastAccount { get; set; } = "";
+
+    /// <summary>上次选中的星铁 UID（独立于原神账号）。</summary>
+    public string LastHsrUid { get; set; } = "";
     public int ExportFormat { get; set; }
 
     /// <summary>关闭按钮行为：ask（每次问）/ tray（最小化到托盘）/ exit（直接退出）。</summary>

@@ -2,7 +2,7 @@
 # 用法：pwsh -File tools\package.ps1 [-OutputDir <输出目录>] [-Version <版本号>]
 param(
     [string]$OutputDir = [Environment]::GetFolderPath('Desktop'),
-    [string]$Version = '0.1.0'
+    [string]$Version = '0.2.0'
 )
 
 $ErrorActionPreference = 'Stop'

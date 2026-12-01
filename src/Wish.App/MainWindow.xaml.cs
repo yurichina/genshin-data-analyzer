@@ -26,6 +26,14 @@ public partial class MainWindow : Window, IShell
         _vm = (Application.Current as App)?.MainViewModel ?? new MainViewModel();
         DataContext = _vm;
         _vm.Commands.Shell = this;
+        // 下拉框选到崩铁时重新读盘；星铁那边导入/读取后同步条数。
+        _vm.HsrAccountSelected += _ => HsrHost.SelectAccount();
+        HsrHost.DataChanged += (_, _) => _vm.RefreshHsrAccountCount();
+        // 切页时同步星铁页签（hsr-records / hsr-analysis / hsr-history）。
+        _vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.Page)) HsrHost.ShowTab(_vm.HsrTab);
+        };
         Loaded += OnLoaded;
         Closing += OnClosing;
         FitToScreen();
@@ -140,6 +148,8 @@ public partial class MainWindow : Window, IShell
     {
         if (SystemParameters.PrimaryScreenHeight <= 900) FillScreen();
         SyncCloseActionRadios();
+        // --page hsr-history 这类启动参数在窗口创建前就设好了，这里补一次页签同步。
+        HsrHost.ShowTab(_vm.HsrTab);
         // 记录按时间升序，进入时滚到最新一条。
         if (RecordsGrid.Items.Count > 0)
         {
@@ -403,11 +413,43 @@ public partial class MainWindow : Window, IShell
         };
         DetailWindow.ShowFor(this, $"{artifact.SetName} · {artifact.Slot}", artifact.SetIcon, rows, null);
     }
+
+    private void AutoRead_Click(object sender, RoutedEventArgs e)
+    {
+        var names = System.Diagnostics.Process.GetProcesses().Select(p => p.ProcessName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var hsr = names.Contains("StarRail") || names.Contains("StarRailGame");
+        var genshin = names.Contains("YuanShen") || names.Contains("GenshinImpact");
+        if (hsr && !genshin)
+        {
+            _vm.SetPage("hsr-records");
+            _vm.SelectHsrAccount();
+            HsrHost.StartFetch();
+            return;
+        }
+        _vm.Commands.RefreshFromGame.Execute(null);
+    }
+
+    /// <summary>侧栏「崩铁账号」下面的导入/导出。</summary>
+    private void HsrImport_Click(object sender, RoutedEventArgs e)
+    {
+        if (!HsrHost.ImportWithDialog()) return;
+        _vm.SetPage("hsr-records");
+        _vm.SelectHsrAccount();
+    }
+
+    private void HsrExport_Click(object sender, RoutedEventArgs e) => HsrHost.ExportWithDialog();
+
+
     private void Nav_Click(object sender, RoutedEventArgs e)
     {
         if (sender is RadioButton { CommandParameter: string page })
         {
             _vm.SetPage(page);
+            if (page.StartsWith("hsr", StringComparison.OrdinalIgnoreCase))
+            {
+                _vm.SelectHsrAccount();
+                HsrHost.ShowTab(_vm.HsrTab);
+            }
         }
     }
     /// <summary>池子标签：切换当前池（IsChecked 是单向显示，点击由这里处理）。</summary>

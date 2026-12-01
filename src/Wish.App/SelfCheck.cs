@@ -25,6 +25,30 @@ public static class SelfCheck
         Check("神里绫华", data.IdOf("神里绫华") == 10000002);
         Check("天空之翼", data.IdOf("天空之翼") == 15501);
 
+        // 星铁卡池表
+        Check("星铁卡池表已加载", HsrBanners.Phases.Count >= 60, $"{HsrBanners.Phases.Count} 期");
+        var seele = HsrBanners.ById("2003");
+        Check("星铁按 gacha_id 查池", seele is { Name: "蝶立锋锷" } && seele.Up5.Contains("希儿"));
+        var v45 = HsrBanners.PhaseAt(11, WishFiles.ParseTime("2026-08-30 12:00:00"));
+        Check("星铁按时间归期", v45 is { Version: "4.5", Name: "晴音和鸣" },
+            v45 is null ? "null" : $"{v45.Version} {v45.Name}");
+        var collab = HsrBanners.ById("5001");
+        Check("星铁联动池 UP", collab is not null && collab.Up5.Contains("Saber"));
+        Check("星铁常驻池", HsrBanners.FixedPoolName(1) == "群星跃迁");
+
+        // 星铁导入：UIGF v4 / 旧版数组 gacha-list
+        var hsrUigf = """
+        {"info":{"version":"v4.0"},"hkrpg":[{"uid":"101498771","lang":"zh-cn","region_time_zone":8,
+          "list":[{"id":"1","gacha_type":"11","item_id":"1102","name":"希儿","rank_type":"5",
+                   "gacha_id":"2003","time":"2023-04-26 10:00:00"}]}]}
+        """;
+        var hsrParsed = HsrFiles.Parse(hsrUigf);
+        Check("星铁 UIGF v4 导入", hsrParsed.Uid == "101498771" && hsrParsed.Records is [{ GachaId: "2003" }]);
+        var legacyHsr = """{"uid":"101498771","result":[["11",[["2023-04-26 10:00:00","希儿","角色","5"]]]]}""";
+        var legacyParsed = HsrFiles.Parse(legacyHsr);
+        Check("星铁旧版 gacha-list 导入",
+            legacyParsed.Records is [{ GachaType: 11, Rank: 5 }]);
+
         // UIGF v4 往返
         var json = """
         {"info":{"version":"v4.0","export_app":"selftest","export_app_version":"1","export_timestamp":1},

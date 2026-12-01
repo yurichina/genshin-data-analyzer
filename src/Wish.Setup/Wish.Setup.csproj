@@ -14,7 +14,7 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <DebugType>embedded</DebugType>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Company>半糖西西</Company>
     <Product>原神数据分析 安装程序</Product>
     <Copyright>Copyright © 2026 半糖西西 · QQ 群 551291779</Copyright>

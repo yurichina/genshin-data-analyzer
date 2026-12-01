@@ -19,7 +19,7 @@ internal static class Program
 {
     private const string AppName = "原神数据分析";
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + AppName;
-    private const string Version = "0.1.0";
+    private const string Version = "0.2.0";
 
     [STAThread]
     private static int Main(string[] args)

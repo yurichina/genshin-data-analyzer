@@ -45,6 +45,14 @@ public partial class App : Application
         var window = new MainWindow();
         MainWindow = window;
         window.Show();
+        if (e.Args.Contains("--hsr"))
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                MainViewModel!.SetPage("hsr-records");
+                MainViewModel!.SelectHsrAccount();
+            }), System.Windows.Threading.DispatcherPriority.Background);
+        }
         if (e.Args.Contains("--refresh-test"))
         {
             Dispatcher.BeginInvoke(new Action(() => MainViewModel!.Commands.RefreshFromGame.Execute(null)),
